@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nitharsan SG | Developer Profile Card</title>
+  <meta
+    name="description"
+    content="Interactive glassmorphism developer profile card built with React 18, useState, and Tailwind CSS for ApnoAI Internship Task 2."
+  />
+
+  <!-- Google Fonts: Inter (UI typography) & JetBrains Mono (badges / metadata) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS via CDN (zero build tools required) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- React 18 & ReactDOM 18 via CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel Standalone: converts JSX syntax inside <script type="text/babel"> into regular JS in the browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Custom CSS3 for subtle glassmorphism effects, dot-grid background, and smooth animations -->
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Subtle architectural dot grid inspired by Linear & Vercel */
+    .bg-grid-dark {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 26px 26px;
+    }
+
+    .bg-grid-light {
+      background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+      background-size: 26px 26px;
+    }
+
+    /* Smooth spring-like pop animation when the user clicks Like */
+    @keyframes heartPop {
+      0%   { transform: scale(1); }
+      35%  { transform: scale(1.32); }
+      65%  { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+
+    .animate-heart-pop {
+      animation: heartPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Respect users who prefer reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .animate-heart-pop {
+        animation: none;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- React mounts the entire application inside this #root container -->
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // Pull the useState Hook from the global React 18 CDN object
+    const { useState } = React;
+
+    /* =====================================================================
+       PROFILE DATA
+       Keep all personal details in one place so updates are easy!
+       Replace assets/profile.jpg with your own square photo whenever ready.
+       ===================================================================== */
+    const profileData = {
+      name: 'Nitharsan SG',
+      role: 'Computer Science Engineering Student | Aspiring Software Developer',
+      bio: 'I am a Computer Science Engineering student passionate about software development and modern technologies. I enjoy building practical applications, solving programming problems, and continuously improving my technical skills.',
+      skills: ['Java', 'React', 'Flutter'],
+      // Local image file — replace assets/profile.jpg with your own photo!
+      avatar: './assets/profile.jpg',
+      // Social profile links
+      github: 'https://github.com/Nithu85',
+      linkedin: 'https://www.linkedin.com/in/nitharsan-s-g-a31415338/',
+      // Academic details
+      education: 'BE Computer Science and Engineering',
+      college: 'Sri Shakthi Institute of Engineering and Technology',
+      graduationYear: '2028',
+      cgpa: '8.72',
+    };
+
+    /* Small reusable inline SVG icons (keeps the project zero-dependency) */
+    const SunIcon = () => (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </svg>
+    );
+
+    const MoonIcon = () => (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+    );
+
+    const GitHubIcon = () => (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" />
+      </svg>
+    );
+
+    const LinkedInIcon = () => (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+      </svg>
+    );
+
+    const GlobeIcon = () => (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </svg>
+    );
+
+    const HeartIcon = ({ filled }) => (
+      <svg
+        className={`h-4 w-4 transition-transform duration-200 ${filled ? 'animate-heart-pop' : ''}`}
+        viewBox="0 0 24 24"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+    );
+
+    const GraduationIcon = () => (
+      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M22 10L12 5 2 10l10 5 10-5z" />
+        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+      </svg>
+    );
+
+    const ArrowUpRightIcon = () => (
+      <svg className="h-3.5 w-3.5 opacity-60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M7 17L17 7M7 7h10v10" />
+      </svg>
+    );
+
+    /* Accent dot colors for the three core technical skills */
+    const skillDotColors = {
+      Java: 'bg-amber-400',
+      React: 'bg-sky-400',
+      Flutter: 'bg-indigo-400',
+    };
+
+    /* =====================================================================
+       REUSABLE COMPONENT: ProfileCard
+       ---------------------------------------------------------------------
+       • WHAT ARE PROPS?
+         Props (short for "properties") are read-only inputs passed from a
+         parent component (App) into a child component (ProfileCard), just
+         like arguments passed into a JavaScript function.
+
+       • HOW ARE PROPS PASSED?
+         Like HTML attributes in JSX:
+         <ProfileCard name="Nitharsan SG" role="..." skills={[...]} />
+
+       • WHY ARE COMPONENTS REUSABLE?
+         Because ProfileCard does not hardcode one person's data inside it.
+         You can render 1 or 100 different ProfileCard components simply by
+         passing different props!
+       ===================================================================== */
+    function ProfileCard({
+      name,
+      role,
+      bio,
+      skills = [],
+      avatar,
+      github,
+      linkedin,
+      portfolio,
+      education,
+      college,
+      graduationYear,
+      cgpa,
+      isDark,
+      onToggleTheme,
+    }) {
+      /* -------------------------------------------------------------------
+         LOCAL STATE FOR THE LIKE COUNTER (Bonus Feature)
+         • WHAT IS STATE?
+           State is memory stored inside a component that can change over
+           time (for example, when a user clicks a button).
+
+         • WHAT DOES useState DO?
+           useState(initialValue) returns a pair:
+           [currentValue, functionToUpdateThatValue].
+
+         • HOW DOES REACT RE-RENDER?
+           Calling setIsLiked or setLikes tells React: "My data changed!"
+           React automatically re-runs ProfileCard and updates ONLY the
+           parts of the screen that changed — no manual DOM edits needed.
+         ------------------------------------------------------------------- */
+      const [likes, setLikes] = useState(0);
+      const [isLiked, setIsLiked] = useState(false);
+
+      // Fallback state in case assets/profile.jpg fails to load
+      const [imageError, setImageError] = useState(false);
+
+      // Toggle Like / Unlike safely using React state
+      const handleLikeToggle = () => {
+        if (isLiked) {
+          setIsLiked(false);
+          setLikes((prevLikes) => Math.max(0, prevLikes - 1));
+        } else {
+          setIsLiked(true);
+          setLikes((prevLikes) => prevLikes + 1);
+        }
+      };
+
+      // Generate initials (e.g., "Nitharsan SG" -> "NS") for the fallback avatar
+      const initials = (name || 'Developer')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0].toUpperCase())
+        .join('');
+
+      // Social links list built from props so links stay dynamic and DRY
+      const socialLinks = [
+        { label: 'GitHub', href: github, icon: <GitHubIcon /> },
+        { label: 'LinkedIn', href: linkedin, icon: <LinkedInIcon /> },
+        { label: 'Portfolio', href: portfolio, icon: <GlobeIcon /> },
+      ].filter((item) => Boolean(item.href));
+
+      // Theme classes controlled directly by the `isDark` prop from App state
+      const cardSurface = isDark
+        ? 'bg-slate-900/65 border-white/10 text-slate-100 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/5'
+        : 'bg-white/75 border-slate-900/10 text-slate-900 shadow-[0_24px_70px_-22px_rgba(15,23,42,0.18)] ring-1 ring-white/60';
+
+      const mutedText = isDark ? 'text-slate-400' : 'text-slate-600';
+      const subtlePanel = isDark
+        ? 'bg-white/[0.04] border-white/[0.08]'
+        : 'bg-slate-900/[0.03] border-slate-900/[0.08]';
+
+      const skillBadgeClass = isDark
+        ? 'bg-white/[0.06] border-white/10 text-slate-200 hover:bg-white/[0.11] hover:border-indigo-400/40'
+        : 'bg-white/80 border-slate-200/90 text-slate-700 hover:bg-white hover:border-indigo-300';
+
+      const socialBtnClass = isDark
+        ? 'bg-white/[0.05] border-white/10 text-slate-200 hover:bg-white/[0.12] hover:border-white/20'
+        : 'bg-white/85 border-slate-200 text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900';
+
+      const toggleBtnClass = isDark
+        ? 'bg-white/[0.07] border-white/[0.12] text-amber-300 hover:bg-white/[0.14]'
+        : 'bg-slate-900/[0.05] border-slate-900/10 text-slate-700 hover:bg-slate-900/[0.1]';
+
+      const likeBtnClass = isLiked
+        ? isDark
+          ? 'bg-rose-500/15 border-rose-400/40 text-rose-400 hover:bg-rose-500/25'
+          : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
+        : isDark
+          ? 'bg-white/[0.05] border-white/10 text-slate-300 hover:bg-white/[0.11] hover:text-rose-300'
+          : 'bg-white/85 border-slate-200 text-slate-600 hover:bg-rose-50/70 hover:border-rose-200 hover:text-rose-600';
+
+      return (
+        <article
+          className={`relative w-full max-w-[460px] rounded-3xl border backdrop-blur-2xl transition-all duration-300 hover:-translate-y-0.5 ${cardSurface}`}
+        >
+          {/* Delicate top gradient hairline (Linear/Vercel signature accent) */}
+          <div
+            className={`pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent ${
+              isDark ? 'via-indigo-400/55' : 'via-indigo-500/40'
+            } to-transparent`}
+            aria-hidden="true"
+          />
+
+          <div className="p-6 sm:p-8">
+            {/* Top Bar: Theme Label + Dark/Light Mode Toggle Button */}
+            <header className="flex flex-wrap items-center justify-between gap-2.5">
+              <span
+                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium tracking-wide sm:px-3 sm:text-[11px] ${subtlePanel} ${mutedText}`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                DEVELOPER PROFILE
+              </span>
+
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 ${toggleBtnClass}`}
+              >
+                {isDark ? <SunIcon /> : <MoonIcon />}
+                <span>{isDark ? 'Light' : 'Dark'}</span>
+              </button>
+            </header>
+
+            {/* Profile Identity Section: Avatar + Name + Role */}
+            <section className="mt-7 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left sm:gap-5">
+              <div className="relative shrink-0">
+                {/* Gradient ring framing the profile photo */}
+                <div
+                  className={`rounded-full p-[2.5px] bg-gradient-to-br ${
+                    isDark
+                      ? 'from-indigo-400 via-sky-400 to-cyan-300/70'
+                      : 'from-indigo-500 via-blue-500 to-cyan-400'
+                  }`}
+                >
+                  <div className={`h-24 w-24 overflow-hidden rounded-full ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
+                    {!imageError && avatar ? (
+                      <img
+                        src={avatar}
+                        alt={`${name} profile photo`}
+                        onError={() => setImageError(true)}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        className={`flex h-full w-full items-center justify-center text-2xl font-bold tracking-tight ${
+                          isDark ? 'bg-slate-800 text-slate-100' : 'bg-slate-200 text-slate-800'
+                        }`}
+                        aria-label={`${name} initials`}
+                      >
+                        {initials}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 min-w-0 sm:mt-0">
+                <h1 className="text-2xl font-bold tracking-tight sm:text-[26px]">
+                  {name}
+                </h1>
+                <p
+                  className={`mt-1.5 text-sm leading-snug font-medium ${
+                    isDark ? 'text-indigo-300/95' : 'text-indigo-600'
+                  }`}
+                >
+                  {role}
+                </p>
+              </div>
+            </section>
+
+            {/* Short Professional Bio */}
+            <section className="mt-6" aria-label="About">
+              <p className={`text-sm leading-relaxed ${mutedText}`}>
+                {bio}
+              </p>
+            </section>
+
+            {/* Education Details (rendered only when provided via props) */}
+            {(education || college) && (
+              <section
+                aria-label="Education"
+                className={`mt-5 rounded-2xl border p-4 transition-colors duration-300 ${subtlePanel}`}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`mt-0.5 rounded-lg p-2 ${
+                      isDark ? 'bg-indigo-500/15 text-indigo-300' : 'bg-indigo-500/10 text-indigo-600'
+                    }`}
+                  >
+                    <GraduationIcon />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {education && (
+                      <p className="text-sm font-semibold leading-snug">
+                        {education}
+                      </p>
+                    )}
+                    {college && (
+                      <p className={`mt-0.5 text-xs leading-relaxed ${mutedText}`}>
+                        {college}
+                      </p>
+                    )}
+                    {(graduationYear || cgpa) && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                        {graduationYear && (
+                          <span
+                            className={`rounded-md border px-2 py-0.5 ${
+                              isDark
+                                ? 'border-white/10 bg-white/[0.04] text-slate-300'
+                                : 'border-slate-200 bg-white/80 text-slate-700'
+                            }`}
+                          >
+                            Class of {graduationYear}
+                          </span>
+                        )}
+                        {cgpa && (
+                          <span
+                            className={`rounded-md border px-2 py-0.5 ${
+                              isDark
+                                ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            CGPA {cgpa}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Technical Skills Section */}
+            <section className="mt-6" aria-label="Technical skills">
+              <h2 className={`mb-2.5 font-mono text-[11px] font-medium uppercase tracking-widest ${mutedText}`}>
+                Core Skills
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all duration-200 ${skillBadgeClass}`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${skillDotColors[skill] || 'bg-indigo-400'}`}
+                      aria-hidden="true"
+                    />
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </section>
+
+            {/* Social Links Navigation */}
+            <nav className="mt-6" aria-label="Social links">
+              <div className={`grid gap-2.5 ${socialLinks.length === 1 ? 'grid-cols-1' : socialLinks.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`group inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2.5 text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 ${socialBtnClass}`}
+                  >
+                    {link.icon}
+                    <span>{link.label}</span>
+                    <ArrowUpRightIcon />
+                  </a>
+                ))}
+              </div>
+            </nav>
+
+            {/* Divider */}
+            <div
+              className={`my-6 h-px ${isDark ? 'bg-white/[0.08]' : 'bg-slate-900/[0.08]'}`}
+              aria-hidden="true"
+            />
+
+            {/* Bottom Action Bar: Interactive Like Counter (Bonus) + Attribution */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleLikeToggle}
+                aria-pressed={isLiked}
+                aria-label={
+                  isLiked
+                    ? `Unlike profile (${likes} ${likes === 1 ? 'like' : 'likes'})`
+                    : `Like profile (${likes} ${likes === 1 ? 'like' : 'likes'})`
+                }
+                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-200 active:scale-95 focus:outline-none focus:ring-2 focus:ring-rose-400/50 ${likeBtnClass}`}
+              >
+                <HeartIcon filled={isLiked} />
+                <span>{isLiked ? 'Liked' : 'Like'}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none ${
+                    isLiked
+                      ? isDark
+                        ? 'bg-rose-400/20 text-rose-200'
+                        : 'bg-rose-200/70 text-rose-700'
+                      : isDark
+                        ? 'bg-white/10 text-slate-300'
+                        : 'bg-slate-900/[0.07] text-slate-700'
+                  }`}
+                >
+                  {likes}
+                </span>
+              </button>
+
+              <p className={`text-right text-[11px] ${mutedText}`}>
+                Click heart to appreciate
+              </p>
+            </div>
+          </div>
+        </article>
+      );
+    }
+
+    /* =====================================================================
+       ROOT COMPONENT: App
+       ---------------------------------------------------------------------
+       • STATE MANAGEMENT WITH useState
+         const [isDark, setIsDark] = useState(false);
+
+         - `isDark` holds the current theme (false = Light mode, true = Dark mode).
+         - `setIsDark` is the updater function React gives us.
+         - When the user clicks the toggle button, `handleToggleTheme` calls
+           `setIsDark((prevIsDark) => !prevIsDark)`, which triggers React to
+           re-render App and ProfileCard with the new theme colors and icon.
+       ===================================================================== */
+    function App() {
+      const [isDark, setIsDark] = useState(false);
+
+      const handleToggleTheme = () => {
+        setIsDark((prevIsDark) => !prevIsDark);
+      };
+
+      return (
+        <div
+          className={`relative flex min-h-screen flex-col overflow-hidden transition-colors duration-500 ${
+            isDark
+              ? 'bg-[#070b14] text-slate-100 bg-grid-dark'
+              : 'bg-[#f4f6fb] text-slate-900 bg-grid-light'
+          }`}
+        >
+          {/* Ambient radial gradient orbs for glassmorphism depth */}
+          <div
+            className={`pointer-events-none fixed -left-24 -top-24 h-96 w-96 rounded-full blur-3xl transition-opacity duration-500 ${
+              isDark ? 'bg-indigo-600/25 opacity-100' : 'bg-indigo-300/45 opacity-80'
+            }`}
+            aria-hidden="true"
+          />
+          <div
+            className={`pointer-events-none fixed -bottom-24 -right-24 h-96 w-96 rounded-full blur-3xl transition-opacity duration-500 ${
+              isDark ? 'bg-cyan-500/20 opacity-100' : 'bg-sky-300/40 opacity-80'
+            }`}
+            aria-hidden="true"
+          />
+
+          {/* Centered Main Content */}
+          <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
+            {/* Passing profile data as props into our reusable ProfileCard component */}
+            <ProfileCard
+              name={profileData.name}
+              role={profileData.role}
+              bio={profileData.bio}
+              skills={profileData.skills}
+              avatar={profileData.avatar}
+              github={profileData.github}
+              linkedin={profileData.linkedin}
+              education={profileData.education}
+              college={profileData.college}
+              graduationYear={profileData.graduationYear}
+              cgpa={profileData.cgpa}
+              isDark={isDark}
+              onToggleTheme={handleToggleTheme}
+            />
+          </main>
+
+          {/* Required Footer */}
+          <footer className="relative z-10 pb-8 text-center">
+            <p className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+              Designed &amp; Built by Nitharsan SG
+            </p>
+          </footer>
+        </div>
+      );
+    }
+
+    // Mount the React 18 application into <div id="root">
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+  </script>
+</body>
+</html>
